@@ -10,14 +10,18 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t yalingvili/flask-hello-world:v1 .'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh "docker build -t ${DOCKER_USER}/flask-hello-world:v1 ."
+                }
             }
         }
 
         stage('Trivy Scan') {
             steps {
-              sh 'docker pull aquasec/trivy:latest'
-              sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image yalingvili/flask-hello-world:v1'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh 'docker pull aquasec/trivy:latest'
+                    sh "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image ${DOCKER_USER}/flask-hello-world:v1"
+                }
             }
         }
 
@@ -25,7 +29,7 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin'
-                    sh 'docker push yalingvili/flask-hello-world:v1'
+                    sh "docker push ${DOCKER_USER}/flask-hello-world:v1"
                 }
             }
         }
